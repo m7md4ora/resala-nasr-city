@@ -195,6 +195,8 @@
       return { pub: c[0], id: (c[1] || '').trim(), date: c[2], time: (c[3] || '').trim(), title: (c[4] || '').trim(), place: (c[5] || '').trim(), map: c[6], desc: (c[7] || '').trim(), services: c[8], program: c[9], team: c[10], reg: c[11], demo: yes(c[12]), partners: c[13] };
     }).filter(function (r) { return yes(r.pub) && r.title && r.id && !r.demo; });
     all.forEach(function (r) { r.di = dateInfo(r.date); });
+    /* hide rows whose date is not a valid YYYY-MM-DD (e.g. raw sheet serials) */
+    all = all.filter(function (r) { return r.di.key > 0; });
     var td = today();
     var up = all.filter(function (r) { return r.di.key >= td; }).sort(function (a, b) { return a.di.key - b.di.key; });
     strip(up);
