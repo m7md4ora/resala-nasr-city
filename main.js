@@ -12,9 +12,32 @@ var mm=document.querySelector('.m-menu');
 function mmOpen(o){if(!mm)return;mm.classList.toggle('open',o);mm.setAttribute('aria-hidden',o?'false':'true');document.body.style.overflow=o?'hidden':'';document.body.classList.toggle('menu-open',o);var bb=document.querySelector('.burger');if(bb){bb.setAttribute('aria-expanded',o?'true':'false');if(!o&&document.activeElement&&mm.contains(document.activeElement))bb.focus();}if(o){var f=mm.querySelector('.x');if(f)f.focus();}}
 document.addEventListener('click',function(e){
   var b=e.target.closest('[data-menu]');if(b){mmOpen(b.getAttribute('data-menu')==='open');}
-  if(mm&&mm.classList.contains('open')&&(e.target.classList.contains('scrim')||e.target.closest('.panel a')))mmOpen(false);
+  if(mm&&mm.classList.contains('open')&&(e.target.classList.contains('scrim')||e.target.closest('.panel a,.panel [data-open-globe]')))mmOpen(false);
 });
-document.addEventListener('keydown',function(e){if(e.key==='Escape'){mmOpen(false);lbClose();}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){mmOpen(false);lbClose();moreClose();}});
+
+/* header "المزيد" dropdown */
+function moreClose(){
+  document.querySelectorAll('.nav-more.open').forEach(function(m){
+    m.classList.remove('open');
+    var btn=m.querySelector('.nav-more-btn');
+    if(btn)btn.setAttribute('aria-expanded','false');
+  });
+}
+document.addEventListener('click',function(e){
+  var mb=e.target.closest('.nav-more-btn');
+  if(mb){
+    e.preventDefault();
+    var wrap=mb.closest('.nav-more');
+    var isOpen=!wrap.classList.contains('open');
+    moreClose();
+    if(isOpen){wrap.classList.add('open');mb.setAttribute('aria-expanded','true');}
+    return;
+  }
+  if(e.target.closest('.nav-more-menu a,.nav-more-menu button')||!e.target.closest('.nav-more')){
+    moreClose();
+  }
+});
 
 /* floating volunteer button: shows after the hero, hides near the footer or when the menu is open */
 var fab=document.querySelector('.fab'),ftr=document.querySelector('footer.site');
@@ -175,9 +198,12 @@ document.addEventListener('submit',function(e){
   }
   var nav=document.querySelector('.nav');
   if(nav){
-    var cta=nav.querySelector('.btn-vol');
+    var cta=nav.querySelector('.nav-vol,.btn-vol');
+    var burger=nav.querySelector('.burger');
     var t=makeToggle();
-    if(cta&&cta.parentNode===nav){nav.insertBefore(t,cta)}else{nav.appendChild(t)}
+    if(cta&&cta.parentNode===nav){nav.insertBefore(t,cta.nextSibling)}
+    else if(burger&&burger.parentNode===nav){nav.insertBefore(t,burger)}
+    else{nav.appendChild(t)}
   }
   var abar=document.querySelector('.adm-bar');
   if(abar){abar.appendChild(makeToggle());}
@@ -187,4 +213,80 @@ document.addEventListener('submit',function(e){
     t2.style.marginTop='.6rem';
     panel.appendChild(t2);
   }
+})();
+
+/* volunteer / doctor chooser modal (Phase 2) */
+(function(){
+  var modal=null,lastFocus=null;
+  var HEART='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.9c0 3.7-3.5 6.9-8.5 10.9Z"/></svg>';
+  var STETH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 3v5.5a4.5 4.5 0 0 0 9 0V3"/><path d="M7.5 3H4.5M13.5 3h-3"/><path d="M9 13v2a5 5 0 0 0 10 0v-2.5"/><circle cx="19" cy="10.5" r="2"/></svg>';
+
+  function buildModal(){
+    if(modal)return modal;
+    modal=document.createElement('div');
+    modal.className='vol-modal';
+    modal.setAttribute('aria-hidden','true');
+    modal.innerHTML=
+      '<div class="vol-modal-box" role="dialog" aria-modal="true" aria-labelledby="vol-modal-title">'+
+        '<button type="button" class="vol-modal-x" aria-label="إغلاق">✕</button>'+
+        '<h2 class="vol-modal-title" id="vol-modal-title">هتتطوع معنا إزاي؟</h2>'+
+        '<p class="vol-modal-sub">اختر المسار المناسب ليك عشان نوجّهك للاستمارة الصح</p>'+
+        '<div class="vol-split">'+
+          '<a class="vol-choice vol-c-user" href="volunteer.html" data-vol-direct>'+
+            '<span class="vc-ic">'+HEART+'</span>'+
+            '<span class="vc-txt"><b>متطوع</b><span>انضم للجان فرع مدينة نصر</span></span>'+
+          '</a>'+
+          '<a class="vol-choice vol-c-doc" href="doctor.html" data-vol-direct>'+
+            '<span class="vc-ic">'+STETH+'</span>'+
+            '<span class="vc-txt"><b>طبيب</b><span>شارك في الكشف الطبي بالقوافل</span></span>'+
+          '</a>'+
+        '</div>'+
+      '</div>';
+    document.body.appendChild(modal);
+    modal.addEventListener('click',function(e){
+      if(e.target===modal||e.target.closest('.vol-modal-x'))closeModal();
+    });
+    return modal;
+  }
+
+  function openModal(trigger){
+    buildModal();
+    lastFocus=trigger||document.activeElement;
+    var mm=document.querySelector('.m-menu');
+    if(mm&&mm.classList.contains('open')){
+      mm.classList.remove('open');
+      mm.setAttribute('aria-hidden','true');
+      document.body.classList.remove('menu-open');
+    }
+    document.body.style.overflow='hidden';
+    modal.setAttribute('aria-hidden','false');
+    requestAnimationFrame(function(){
+      modal.classList.add('open');
+      var first=modal.querySelector('.vol-choice');
+      if(first)first.focus({preventScroll:true});
+    });
+  }
+
+  function closeModal(){
+    if(!modal||!modal.classList.contains('open'))return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden','true');
+    document.body.style.overflow='';
+    if(lastFocus&&lastFocus.focus){try{lastFocus.focus({preventScroll:true});}catch(e){}}
+    lastFocus=null;
+  }
+
+  document.addEventListener('click',function(e){
+    if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+    var a=e.target.closest&&e.target.closest('a[href="volunteer.html"],[data-vol-chooser]');
+    if(!a||a.hasAttribute('data-vol-direct'))return;
+    e.preventDefault();
+    openModal(a);
+  });
+
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape')closeModal();
+  });
+
+  window.openVolunteerChooser=openModal;
 })();

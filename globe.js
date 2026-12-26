@@ -386,17 +386,13 @@
     renderer.render(scene, camera);
   }
 
-  /* زر النافبار على كل الصفحات */
-  function injectNavBtn() {
-    var nav = document.querySelector('nav.links');
-    if (!nav || nav.querySelector('.gl-nav-btn')) return;
-    var b = document.createElement('button');
-    b.type = 'button'; b.className = 'gl-nav-btn'; b.textContent = 'الأماكن اللي وصلنالها 🌍';
-    b.addEventListener('click', open);
-    nav.appendChild(b);
-  }
+  /* فتح تجربة الأماكن من قايمة المزيد أو منيو الموبايل */
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-open-globe]');
+    if (!t) return;
+    e.preventDefault();
+    open();
+  });
 
   window.openGlobe = open;
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', injectNavBtn);
-  else injectNavBtn();
 })();
