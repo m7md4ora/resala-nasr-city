@@ -1,50 +1,52 @@
-const express = require('express');
-const path = require('path');
+import express from 'express';
+import path from 'path';
+import fs from 'fs';
+import { fileURLToPath } from 'url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
-const ROOT = __dirname;
 
 const BLOCKED_FILES = new Set([
   '/server.js',
   '/package.json',
   '/package-lock.json',
-  '/metadata.json'
+  '/metadata.json',
+  '/.env',
+  '/.env.example',
 ]);
 
 app.use((req, res, next) => {
-  let reqPath;
-  try {
-    reqPath = decodeURIComponent(req.path);
-  } catch {
-    return res.status(400).send('Bad Request');
-  }
-
-  const normalized = path.posix.normalize(reqPath);
-  const segments = normalized.split('/').filter(Boolean);
-
+  const reqPath = req.path.toLowerCase();
   if (
-    BLOCKED_FILES.has(normalized) ||
-    segments.some((seg) => seg.startsWith('.')) ||
-    normalized.startsWith('/node_modules')
+    BLOCKED_FILES.has(reqPath) ||
+    reqPath.startsWith('/node_modules/') ||
+    reqPath.startsWith('/.')
   ) {
-    return res.status(404).sendFile(path.join(ROOT, '404.html'));
+    return res.status(404).sendFile(path.join(__dirname, '404.html'));
   }
-
   next();
 });
 
-app.use(express.static(ROOT, {
-  index: 'index.html',
-  extensions: ['html'],
-  dotfiles: 'ignore'
-}));
+app.use(
+  express.static(__dirname, {
+    extensions: ['html'],
+    dotfiles: 'ignore',
+    index: 'index.html',
+  })
+);
 
 app.use((req, res) => {
-  res.status(404).sendFile(path.join(ROOT, '404.html'));
+  const notFoundPage = path.join(__dirname, '404.html');
+  if (fs.existsSync(notFoundPage)) {
+    return res.status(404).sendFile(notFoundPage);
+  }
+  res.status(404).send('Not Found');
 });
 
 app.listen(PORT, HOST, () => {
-  console.log(`Server listening on http://${HOST}:${PORT}`);
+  console.log(`Server running at http://${HOST}:${PORT}`);
 });
